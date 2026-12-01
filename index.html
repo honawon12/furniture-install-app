@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>쿠팡 가구배송 테스트 0.01</title>
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      background-color: #f3f5f8;
+      color: #111827;
+      margin: 0;
+      padding-bottom: 76px;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .modal-backdrop {
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(2px);
+    }
+    .toast-enter {
+      animation: toastSlideUp 0.2s ease-out forwards;
+    }
+    @keyframes toastSlideUp {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    /* Custom scrollbar for desktop */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Fixed Header (Only shown in 'work' tab or adapted per tab) -->
+  <header id="appHeader" class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-2xl mx-auto px-3 py-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 id="deliveryDateTitle" class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">12월 1일 (화) 배송내역</h1>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">기기저장</span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">v0.01</span>
+          </div>
+          <p id="summarySubtitle" class="text-xs text-slate-500 mt-0.5 tabular-nums">배정 0건 · 실방문지 0곳 · 품목 0건 · 0.00 CBM</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnCopyAll" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 text-xs font-semibold transition">
+            전체 요약 복사
+          </button>
+          <button id="btnSettle" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-bold shadow-sm transition">
+            결산
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bars -->
+      <div id="progressSection" class="mt-2.5 grid grid-cols-2 gap-2">
+        <div class="bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-200/80">
+          <div class="flex items-center justify-between text-[11px] font-medium text-slate-600 mb-1">
+            <span>상차 진행률</span>
+            <span id="loadProgressText" class="font-bold text-slate-800 tabular-nums">0 / 0 (0%)</span>
+          </div>
+          <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+            <div id="loadProgressBar" class="bg-blue-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-200/80">
+          <div class="flex items-center justify-between text-[11px] font-medium text-slate-600 mb-1">
+            <span>설치 진행률</span>
+            <span id="installProgressText" class="font-bold text-slate-800 tabular-nums">0 / 0 (0%)</span>
+          </div>
+          <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+            <div id="installProgressBar" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wrapped Filter Tabs (All visible without horizontal scroll) -->
+      <div id="filterTabs" class="mt-2.5 flex flex-wrap gap-1.5"></div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-2xl w-full mx-auto px-3 py-3">
+    <!-- Tab: Work (업무) -->
+    <section id="tabWork" class="space-y-3"></section>
+
+    <!-- Tab: Untitled 1, 2, 4 (무제 빈 화면) -->
+    <section id="tabUntitled" class="hidden py-16 text-center">
+      <div class="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm max-w-sm mx-auto">
+        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-xl font-bold">
+          ···
+        </div>
+        <h2 id="untitledTitle" class="text-base font-bold text-slate-800">무제 탭</h2>
+        <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+          아직 기능이 배치되지 않은 빈 화면입니다.<br />추후 결산 이력, 지도 모아보기 등으로 확장할 수 있습니다.
+        </p>
+        <button type="button" id="btnBackToWork" class="mt-4 px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition">
+          업무 탭으로 돌아가기
+        </button>
+      </div>
+    </section>
+
+    <!-- Tab: Settings (설정 - 기기 저장 관리 및 데이터 불러오기) -->
+    <section id="tabSettings" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900">기기 저장소 설정</h2>
+        <p class="text-xs text-slate-500 mt-1">
+          모든 배송 체크, 방문 시간, 양중·내림 메모, 연락처는 현재 기기 브라우저(<code class="bg-slate-100 px-1 rounded">localStorage</code>)에 자동 저장됩니다.
+        </p>
+        <div class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+          <div class="flex justify-between">
+            <span class="text-slate-500">앱 버전</span>
+            <span class="font-semibold text-blue-700">테스트 0.01 (웹 배포용)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">저장 상태</span>
+            <span id="storageStatusBadge" class="font-semibold text-emerald-700">정상 작동 중</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">현재 배송일 제목</span>
+            <span id="settingsDateDisplay" class="font-semibold text-slate-800">12월 1일 (화) 배송내역</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">저장된 방문지 / 품목</span>
+            <span id="settingsCountDisplay" class="font-semibold text-slate-800 tabular-nums">0곳 / 0건</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <h3 class="text-sm font-bold text-slate-900">배송일 변경 및 데이터 백업·복원</h3>
+        <div>
+          <label for="inputDeliveryTitle" class="block text-xs font-semibold text-slate-700 mb-1">배송내역 제목 수정</label>
+          <div class="flex gap-2">
+            <input id="inputDeliveryTitle" type="text" class="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="예: 12월 2일 (수) 배송내역" />
+            <button id="btnSaveTitle" type="button" class="px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 transition">적용</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btnExportJson" type="button" class="px-3 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition">
+            JSON 백업 내보내기
+          </button>
+          <label class="px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold text-center cursor-pointer transition">
+            JSON 백업 불러오기
+            <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row gap-2">
+          <button id="btnResetSample" type="button" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+            샘플 데이터로 초기화
+          </button>
+          <button id="btnClearChecks" type="button" class="flex-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">
+            체크·입력값만 초기화
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom 5-Tab Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
+    <div class="max-w-2xl mx-auto grid grid-cols-5 h-14">
+      <button type="button" data-nav="untitled1" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-400 hover:text-slate-700 transition">
+        <span class="text-base leading-none">○</span>
+        <span>무제</span>
+      </button>
+      <button type="button" data-nav="untitled2" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-400 hover:text-slate-700 transition">
+        <span class="text-base leading-none">○</span>
+        <span>무제</span>
+      </button>
+      <button type="button" data-nav="work" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-blue-600 transition">
+        <span class="text-base leading-none">📋</span>
+        <span>업무</span>
+      </button>
+      <button type="button" data-nav="untitled3" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-400 hover:text-slate-700 transition">
+        <span class="text-base leading-none">○</span>
+        <span>무제</span>
+      </button>
+      <button type="button" data-nav="settings" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-400 hover:text-slate-700 transition">
+        <span class="text-base leading-none">⚙️</span>
+        <span>설정</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal Container -->
+  <div id="modalOverlay" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="modalBox" class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-xl border border-slate-200 max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-sm font-bold text-slate-900"></h3>
+        <button id="modalCloseBtn" type="button" class="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+      <div id="modalBody" class="p-4 overflow-y-auto text-xs space-y-3"></div>
+      <div id="modalFooter" class="px-4 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg pointer-events-none"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'coupang_furniture_dispatch_v1';
+
+      const STATUS_LABELS = {
+        all: '전체',
+        unloaded: '미상차',
+        loaded: '상차완료',
+        installed: '설치완료',
+        reassigned: '연기배정',
+        postponed: '추후연기',
+        cancelled: '취소'
+      };
+
+      const STATUS_ORDER = {
+        unloaded: 1,
+        loaded: 2,
+        installed: 3,
+        reassigned: 4,
+        postponed: 5,
+        cancelled: 6
+      };
+
+      function getDefaultData() {
+        return {
+          title: '12월 1일 (화) 배송내역',
+          activeNav: 'work',
+          activeFilter: 'all',
+          cards: [
+            {
+              id: 'card-1',
+              orderNums: ['#1'],
+              customerName: '김*하',
+              badge: '재출고',
+              address: '서울특별시 송파구 올림픽로 300 롯데월드타워 인근 102동 1402호',
+              visitTime: '',
+              status: 'unloaded',
+              manualStatus: null,
+              yangjung: null,
+              naerim: null,
+              contact: null,
+              groups: [
+                {
+                  groupTitle: '거실 소파 세트',
+                  items: [
+                    { id: 'i-101', invoice: '501928374104', name: '아쿠아텍스 4인용 모듈 소파 (아이보리)', cbm: 0.82, checked: false },
+                    { id: 'i-102', invoice: '501928374012', name: '소파 전용 스툴 오토만 (아이보리)', cbm: 0.24, checked: false }
+                  ]
+                }
+              ]
+            },
+            {
+              id: 'card-2',
+              orderNums: ['#2'],
+              customerName: '최*상',
+              badge: '',
+              address: '경기도 성남시 분당구 판교역로 166 204동 803호',
+              visitTime: '0830',
+              status: 'unloaded',
+              manualStatus: null,
+              yangjung: { halfStair: true, floor: '3층', memo: '엘리베이터 협소' },
+              naerim: null,
+              contact: { phone: '0502-1234-5678', memo: '도착 20분 전 연락 요청' },
+              groups: [
+                {
+                  groupTitle: '안방 장롱',
+                  items: [
+                    { id: 'i-201', invoice: '501928379911', name: '슬라이딩 10자 붙박이장 본체 (화이트)', cbm: 0.65, checked: false },
+                    { id: 'i-202', invoice: '501928379105', name: '슬라이딩 도어 좌/우 세트 (유광)', cbm: 0.25, checked: false }
+                  ]
+                }
+              ]
+            },
+            {
+              id: 'card-3',
+              orderNums: ['#3', '#4'],
+              customerName: '이*은',
+              badge: '동일주소 통합',
+              address: '서울특별시 강남구 테헤란로 412 현대아파트 3동 501호',
+              visitTime: '',
+              status: 'unloaded',
+              manualStatus: null,
+              yangjung: null,
+              naerim: { items: '기존 4인 식탁 내림', memo: '1층 분리수거장 옆' },
+              contact: null,
+              groups: [
+                {
+                  groupTitle: '#3 원목 식탁',
+                  items: [
+                    { id: 'i-301', invoice: '501928381208', name: '세라믹 6인용 식탁 상판 (비앙코)', cbm: 0.34, checked: false },
+                    { id: 'i-302', invoice: '501928381044', name: '원목 식탁 프레임 다리 (월넛)', cbm: 0.18, checked: false }
+                  ]
+                },
+                {
+                  groupTitle: '#4 식탁 의자',
+                  items: [
+                    { id: 'i-401', invoice: '501928382519', name: '패브릭 식탁 의자 2P 세트 (베이지)', cbm: 0.28, checked: false },
+                    { id: 'i-402', invoice: '501928382102', name: '원목 벤치형 의자 1400 (월넛)', cbm: 0.21, checked: false }
+                  ]
+                }
+              ]
+            },
+            {
+              id: 'card-4',
+              orderNums: ['#5'],
+              customerName: '윤*정',
+              badge: '교환',
+              address: '경기도 용인시 수지구 성복2로 120 501동 1104호',
+              visitTime: '',
+              status: 'unloaded',
+              manualStatus: null,
+              yangjung: null,
+              naerim: null,
+              contact: null,
+              groups: [
+                {
+                  groupTitle: '서재 책상 세트',
+                  items: [
+                    { id: 'i-501', invoice: '501928390301', name: '모션데스크 1600 상판 (내추럴오크)', cbm: 0.13, checked: false }
+                  ]
+                }
+              ]
+            }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.cards)) {
+              return parsed;
+            }
+          }
+        } catch (e) {
+          console.warn('localStorage load failed:', e);
+        }
+        return getDefaultData();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.warn('localStorage save failed:', e);
+        }
+      }
+
+      let state = loadState();
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        el.classList.add('toast-enter');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('hidden');
+        }, 2000);
+      }
+
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast((label || '내용') + ' 복사 완료');
+          }).catch(() => fallbackCopy(text, label));
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast((label || '내용') + ' 복사 완료');
+        } catch (e) {
+          showToast('복사에 실패했습니다');
+        }
+      }
+
+      function computeCardStatus(card) {
+        if (card.manualStatus) return card.manualStatus;
+        const allItems = card.groups.flatMap(g => g.items);
+        if (allItems.length > 0 && allItems.every(i => i.checked)) {
+          return 'loaded';
+        }
+        return 'unloaded';
+      }
+
+      function getSortedCards() {
+        return state.cards.map((c, idx) => ({ card: c, origIdx: idx, derivedStatus: computeCardStatus(c) }))
+          .sort((a, b) => {
+            const rankA = STATUS_ORDER[a.derivedStatus] || 99;
+            const rankB = STATUS_ORDER[b.derivedStatus] || 99;
+            if (rankA !== rankB) return rankA - rankB;
+            const tA = (a.card.visitTime || '').trim();
+            const tB = (b.card.visitTime || '').trim();
+            if (tA && tB) return tA.localeCompare(tB);
+            if (tA && !tB) return -1;
+            if (!tA && tB) return 1;
+            return a.origIdx - b.origIdx;
+          });
+      }
+
+      function sortGroupItems(items) {
+        return [...items].sort((a, b) => {
+          if (a.checked !== b.checked) return a.checked ? 1 : -1;
+          const tailA = parseInt(a.invoice.slice(-4), 10) || 0;
+          const tailB = parseInt(b.invoice.slice(-4), 10) || 0;
+          return tailA - tailB;
+        });
+      }
+
+      function getStatusBadgeHtml(status) {
+        const map = {
+          unloaded: 'bg-slate-100 text-slate-700 border-slate-200',
+          loaded: 'bg-blue-50 text-blue-700 border-blue-200',
+          installed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          reassigned: 'bg-amber-50 text-amber-700 border-amber-200',
+          postponed: 'bg-orange-50 text-orange-700 border-orange-200',
+          cancelled: 'bg-rose-50 text-rose-700 border-rose-200'
+        };
+        return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${map[status] || map.unloaded}">${STATUS_LABELS[status] || '미상차'}</span>`;
+      }
+
+      function renderHeaderAndStats() {
+        document.getElementById('deliveryDateTitle').textContent = state.title || '배송내역';
+        const totalOrders = state.cards.reduce((acc, c) => acc + c.orderNums.length, 0);
+        const totalStops = state.cards.length;
+        const allItems = state.cards.flatMap(c => c.groups.flatMap(g => g.items));
+        const loadedItems = allItems.filter(i => i.checked).length;
+        const totalCbm = allItems.reduce((acc, i) => acc + Number(i.cbm || 0), 0);
+
+        const installedCards = state.cards.filter(c => computeCardStatus(c) === 'installed').length;
+
+        document.getElementById('summarySubtitle').textContent =
+          `배정 ${totalOrders}건 · 실방문지 ${totalStops}곳 · 품목 ${allItems.length}건 · ${totalCbm.toFixed(2)} CBM`;
+
+        const loadPct = allItems.length ? Math.round((loadedItems / allItems.length) * 100) : 0;
+        document.getElementById('loadProgressText').textContent = `${loadedItems} / ${allItems.length} (${loadPct}%)`;
+        document.getElementById('loadProgressBar').style.width = `${loadPct}%`;
+
+        const instPct = totalStops ? Math.round((installedCards / totalStops) * 100) : 0;
+        document.getElementById('installProgressText').textContent = `${installedCards} / ${totalStops} (${instPct}%)`;
+        document.getElementById('installProgressBar').style.width = `${instPct}%`;
+
+        // Filter Tabs
+        const counts = { all: state.cards.length, unloaded: 0, loaded: 0, installed: 0, reassigned: 0, postponed: 0, cancelled: 0 };
+        state.cards.forEach(c => {
+          const st = computeCardStatus(c);
+          if (counts[st] !== undefined) counts[st]++;
+        });
+
+        const filterEl = document.getElementById('filterTabs');
+        filterEl.innerHTML = Object.keys(STATUS_LABELS).map(key => {
+          const active = state.activeFilter === key;
+          const cls = active
+            ? 'bg-slate-900 text-white border-slate-900'
+            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+          return `<button type="button" data-filter="${key}" class="px-2.5 py-1 rounded-full border text-xs font-semibold transition ${cls}">
+            ${STATUS_LABELS[key]} <span class="tabular-nums opacity-80">${counts[key]}</span>
+          </button>`;
+        }).join('');
+      }
+
+      function renderCards() {
+        const container = document.getElementById('tabWork');
+        const sorted = getSortedCards().filter(({ derivedStatus }) =>
+          state.activeFilter === 'all' || derivedStatus === state.activeFilter
+        );
+
+        if (sorted.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+              해당 상태의 배송 건이 없습니다.
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = sorted.map(({ card, derivedStatus }) => {
+          const allItems = card.groups.flatMap(g => g.items);
+          const checkedCount = allItems.filter(i => i.checked).length;
+          const cardCbm = allItems.reduce((acc, i) => acc + Number(i.cbm || 0), 0);
+          const isAllChecked = allItems.length > 0 && checkedCount === allItems.length;
+          const isDimmed = derivedStatus === 'postponed' || derivedStatus === 'cancelled';
+
+          const yangjungActive = Boolean(card.yangjung);
+          const naerimActive = Boolean(card.naerim);
+          const contactActive = Boolean(card.contact && card.contact.phone);
+
+          const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(card.address)}`;
+
+          return `
+            <article class="bg-white rounded-2xl border ${derivedStatus === 'installed' ? 'border-emerald-300' : 'border-slate-200'} shadow-sm overflow-hidden ${isDimmed ? 'opacity-75' : ''}" data-card-id="${card.id}">
+              <!-- Card Header -->
+              <div class="p-3.5 border-b border-slate-100">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center flex-wrap gap-1.5">
+                    <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-xs font-bold tabular-nums">${card.orderNums.join('·')}</span>
+                    <span class="text-sm font-bold text-slate-900">${escapeHtml(card.customerName)}</span>
+                    ${card.badge ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">${escapeHtml(card.badge)}</span>` : ''}
+                    ${getStatusBadgeHtml(derivedStatus)}
+                  </div>
+                  <span class="text-xs font-bold text-slate-600 tabular-nums shrink-0">${cardCbm.toFixed(2)} CBM</span>
+                </div>
+
+                <!-- Full-width Address -->
+                <p class="mt-2 text-xs sm:text-sm text-slate-700 leading-relaxed break-words w-full">${escapeHtml(card.address)}</p>
+
+                <!-- Address Action Row (Below Address) -->
+                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                  <button type="button" data-action="copy-addr" data-id="${card.id}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition">
+                    주소복사
+                  </button>
+                  <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-semibold transition">
+                    지도
+                  </a>
+                  ${contactActive ? `
+                    <a href="tel:${escapeHtml(card.contact.phone)}" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold transition">
+                      📞 ${escapeHtml(card.contact.phone)} 전화걸기
+                    </a>
+                    <button type="button" data-action="copy-phone" data-id="${card.id}" class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold transition">
+                      번호복사
+                    </button>
+                  ` : ''}
+                </div>
+
+                <!-- Yangjung / Naerim / Contact Info Summary Chips -->
+                ${(yangjungActive || naerimActive || (card.contact && card.contact.memo)) ? `
+                  <div class="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+                    ${yangjungActive ? `<span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-200 font-medium">양중: ${card.yangjung.floor || ''} ${card.yangjung.halfStair ? '· 반계단' : ''} ${card.yangjung.memo ? '· ' + escapeHtml(card.yangjung.memo) : ''}</span>` : ''}
+                    ${naerimActive ? `<span class="px-2 py-0.5 rounded bg-cyan-50 text-cyan-700 border border-cyan-200 font-medium">내림: ${escapeHtml(card.naerim.items || '')} ${card.naerim.memo ? '· ' + escapeHtml(card.naerim.memo) : ''}</span>` : ''}
+                    ${(card.contact && card.contact.memo) ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">연락메모: ${escapeHtml(card.contact.memo)}</span>` : ''}
+                  </div>
+                ` : ''}
+
+                <!-- Control Bar: 방문시간 -> 양중 -> 내림서비스 -> 체크 -> 연락처 -->
+                <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+                  <div class="flex items-center bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 gap-1">
+                    <span class="text-[11px] font-semibold text-slate-500">방문</span>
+                    <input type="text" inputmode="numeric" maxlength="4" placeholder="0900"
+                      value="${escapeHtml(card.visitTime || '')}"
+                      data-action="visit-time" data-id="${card.id}"
+                      class="w-11 bg-transparent text-xs font-bold text-slate-900 text-center focus:outline-none tabular-nums" />
+                    ${card.visitTime ? `<button type="button" data-action="clear-time" data-id="${card.id}" class="text-slate-400 hover:text-rose-500 text-xs font-bold px-0.5">✕</button>` : ''}
+                  </div>
+
+                  <button type="button" data-action="open-yangjung" data-id="${card.id}"
+                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition ${yangjungActive ? 'bg-violet-600 text-white border-violet-600' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'}">
+                    양중${yangjungActive ? ' ✓' : ''}
+                  </button>
+
+                  <button type="button" data-action="open-naerim" data-id="${card.id}"
+                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition ${naerimActive ? 'bg-sky-600 text-white border-sky-600' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'}">
+                    내림서비스${naerimActive ? ' ✓' : ''}
+                  </button>
+
+                  <button type="button" data-action="toggle-all-items" data-id="${card.id}"
+                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border tabular-nums transition ${isAllChecked ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">
+                    체크 ${checkedCount}/${allItems.length}
+                  </button>
+
+                  <button type="button" data-action="open-contact" data-id="${card.id}"
+                    class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition ${contactActive ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'}">
+                    연락처
+                  </button>
+                </div>
+
+                <!-- Status Buttons Row -->
+                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                  <button type="button" data-action="set-status" data-status="installed" data-id="${card.id}"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${derivedStatus === 'installed' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">
+                    설치완료
+                  </button>
+                  <button type="button" data-action="set-status" data-status="reassigned" data-id="${card.id}"
+                    class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${derivedStatus === 'reassigned' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                    연기배정
+                  </button>
+                  <button type="button" data-action="set-status" data-status="postponed" data-id="${card.id}"
+                    class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${derivedStatus === 'postponed' ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                    추후연기
+                  </button>
+                  <button type="button" data-action="set-status" data-status="cancelled" data-id="${card.id}"
+                    class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${derivedStatus === 'cancelled' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                    취소
+                  </button>
+                </div>
+              </div>
+
+              <!-- Groups & Items -->
+              <div class="divide-y divide-slate-100 bg-slate-50/50">
+                ${card.groups.map((grp, gIdx) => {
+                  const sortedItems = sortGroupItems(grp.items);
+                  return `
+                    <div class="p-3">
+                      <div class="text-[11px] font-bold text-slate-500 mb-2">${escapeHtml(grp.groupTitle)}</div>
+                      <div class="space-y-2">
+                        ${sortedItems.map(item => {
+                          const prefix = item.invoice.slice(0, -4);
+                          const tail = item.invoice.slice(-4);
+                          return `
+                            <div class="flex items-start gap-2.5 p-2 rounded-xl bg-white border ${item.checked ? 'border-blue-200 bg-blue-50/30 opacity-75' : 'border-slate-200'}">
+                              <input type="checkbox" ${item.checked ? 'checked' : ''}
+                                data-action="toggle-item" data-card-id="${card.id}" data-group-idx="${gIdx}" data-item-id="${item.id}"
+                                class="mt-0.5 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0" />
+                              <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                                  <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-mono text-slate-500 tabular-nums">${escapeHtml(prefix)}<strong class="text-sm font-extrabold text-blue-700 bg-blue-50 px-1 rounded">${escapeHtml(tail)}</strong></span>
+                                    <button type="button" data-action="copy-invoice" data-val="${escapeHtml(item.invoice)}" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-semibold">복사</button>
+                                  </div>
+                                  <span class="text-[11px] font-semibold text-slate-500 tabular-nums">${Number(item.cbm).toFixed(2)} CBM</span>
+                                </div>
+                                <div class="mt-1 flex items-start justify-between gap-2">
+                                  <span class="text-xs text-slate-800 font-medium leading-snug ${item.checked ? 'line-through text-slate-400' : ''}">${escapeHtml(item.name)}</span>
+                                  <button type="button" data-action="copy-product" data-val="${escapeHtml(item.name)}" class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-semibold">상품명 복사</button>
+                                </div>
+                              </div>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderNav() {
+        const isWork = state.activeNav === 'work';
+        const isSettings = state.activeNav === 'settings';
+        const isUntitled = !isWork && !isSettings;
+
+        document.getElementById('appHeader').classList.toggle('hidden', !isWork);
+        document.getElementById('tabWork').classList.toggle('hidden', !isWork);
+        document.getElementById('tabSettings').classList.toggle('hidden', !isSettings);
+        document.getElementById('tabUntitled').classList.toggle('hidden', !isUntitled);
+
+        if (isSettings) {
+          document.getElementById('settingsDateDisplay').textContent = state.title;
+          document.getElementById('inputDeliveryTitle').value = state.title;
+          const totalItems = state.cards.reduce((a, c) => a + c.groups.reduce((ga, g) => ga + g.items.length, 0), 0);
+          document.getElementById('settingsCountDisplay').textContent = `${state.cards.length}곳 / ${totalItems}건`;
+        }
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.nav === state.activeNav;
+          btn.classList.toggle('text-blue-600', active);
+          btn.classList.toggle('font-bold', active);
+          btn.classList.toggle('text-slate-400', !active);
+          btn.classList.toggle('font-medium', !active);
+        });
+      }
+
+      function renderAll() {
+        renderHeaderAndStats();
+        renderCards();
+        renderNav();
+      }
+
+      // Modals
+      const modalOverlay = document.getElementById('modalOverlay');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalBody = document.getElementById('modalBody');
+      const modalFooter = document.getElementById('modalFooter');
+
+      function openModal(title, bodyHtml, footerHtml) {
+        modalTitle.textContent = title;
+        modalBody.innerHTML = bodyHtml;
+        modalFooter.innerHTML = footerHtml;
+        modalOverlay.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        modalOverlay.classList.add('hidden');
+      }
+
+      document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+      modalOverlay.addEventListener('click', (e) => {
+        if (e.target === modalOverlay) closeModal();
+      });
+
+      function openYangjungModal(card) {
+        const cur = card.yangjung || { halfStair: false, floor: '', memo: '' };
+        let selectedFloor = cur.floor || '';
+
+        openModal(
+          `${card.customerName} · 양중 입력`,
+          `
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input id="yjHalfStair" type="checkbox" ${cur.halfStair ? 'checked' : ''} class="w-4 h-4 rounded text-violet-600" />
+              <span class="font-semibold text-slate-800">반계단 있음</span>
+            </label>
+            <div>
+              <div class="font-semibold text-slate-700 mb-1.5">층수 선택</div>
+              <div class="grid grid-cols-3 gap-2" id="yjFloorGroup">
+                ${['3층', '4층', '5층'].map(f => `
+                  <button type="button" data-floor="${f}" class="yj-floor-btn py-2 rounded-lg border text-xs font-bold transition ${selectedFloor === f ? 'bg-violet-600 text-white border-violet-600' : 'bg-white text-slate-700 border-slate-300'}">${f}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">메모</label>
+              <textarea id="yjMemo" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-violet-500" placeholder="특이사항 입력">${escapeHtml(cur.memo || '')}</textarea>
+            </div>
+          `,
+          `
+            ${card.yangjung ? `<button id="yjDeleteBtn" type="button" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-700 font-semibold mr-auto">삭제</button>` : ''}
+            <button id="yjCancelBtn" type="button" class="px-3 py-2 rounded-lg bg-slate-200 text-slate-700 font-semibold">취소</button>
+            <button id="yjSaveBtn" type="button" class="px-4 py-2 rounded-lg bg-violet-600 text-white font-bold">저장</button>
+          `
+        );
+
+        document.querySelectorAll('.yj-floor-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedFloor = selectedFloor === btn.dataset.floor ? '' : btn.dataset.floor;
+            document.querySelectorAll('.yj-floor-btn').forEach(b => {
+              const act = b.dataset.floor === selectedFloor;
+              b.className = `yj-floor-btn py-2 rounded-lg border text-xs font-bold transition ${act ? 'bg-violet-600 text-white border-violet-600' : 'bg-white text-slate-700 border-slate-300'}`;
+            });
+          });
+        });
+
+        document.getElementById('yjCancelBtn').addEventListener('click', closeModal);
+        document.getElementById('yjSaveBtn').addEventListener('click', () => {
+          const halfStair = document.getElementById('yjHalfStair').checked;
+          const memo = document.getElementById('yjMemo').value.trim();
+          if (!halfStair && !selectedFloor && !memo) {
+            card.yangjung = null;
+          } else {
+            card.yangjung = { halfStair, floor: selectedFloor, memo };
+          }
+          saveState();
+          renderAll();
+          closeModal();
+          showToast('양중 정보 저장 완료');
+        });
+        const delBtn = document.getElementById('yjDeleteBtn');
+        if (delBtn) {
+          delBtn.addEventListener('click', () => {
+            card.yangjung = null;
+            saveState();
+            renderAll();
+            closeModal();
+            showToast('양중 정보 삭제됨');
+          });
+        }
+      }
+
+      function openNaerimModal(card) {
+        const cur = card.naerim || { items: '', memo: '' };
+        openModal(
+          `${card.customerName} · 내림서비스 입력`,
+          `
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">내림 품목 (수기 입력)</label>
+              <input id="nrItems" type="text" value="${escapeHtml(cur.items || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="예: 기존 4인 식탁, 의자 4개" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">메모</label>
+              <textarea id="nrMemo" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500" placeholder="폐기 위치 등 메모">${escapeHtml(cur.memo || '')}</textarea>
+            </div>
+          `,
+          `
+            ${card.naerim ? `<button id="nrDeleteBtn" type="button" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-700 font-semibold mr-auto">삭제</button>` : ''}
+            <button id="nrCancelBtn" type="button" class="px-3 py-2 rounded-lg bg-slate-200 text-slate-700 font-semibold">취소</button>
+            <button id="nrSaveBtn" type="button" class="px-4 py-2 rounded-lg bg-sky-600 text-white font-bold">저장</button>
+          `
+        );
+
+        document.getElementById('nrCancelBtn').addEventListener('click', closeModal);
+        document.getElementById('nrSaveBtn').addEventListener('click', () => {
+          const items = document.getElementById('nrItems').value.trim();
+          const memo = document.getElementById('nrMemo').value.trim();
+          if (!items && !memo) {
+            card.naerim = null;
+          } else {
+            card.naerim = { items, memo };
+          }
+          saveState();
+          renderAll();
+          closeModal();
+          showToast('내림서비스 저장 완료');
+        });
+        const delBtn = document.getElementById('nrDeleteBtn');
+        if (delBtn) {
+          delBtn.addEventListener('click', () => {
+            card.naerim = null;
+            saveState();
+            renderAll();
+            closeModal();
+            showToast('내림서비스 삭제됨');
+          });
+        }
+      }
+
+      function openContactModal(card) {
+        const cur = card.contact || { phone: '', memo: '' };
+        openModal(
+          `${card.customerName} · 연락처 관리`,
+          `
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">안심번호 / 연락처</label>
+              <input id="ctPhone" type="tel" value="${escapeHtml(cur.phone || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="예: 0502-1234-5678" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">메모</label>
+              <textarea id="ctMemo" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="부재 시 안내 등">${escapeHtml(cur.memo || '')}</textarea>
+            </div>
+          `,
+          `
+            ${card.contact ? `<button id="ctDeleteBtn" type="button" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-700 font-semibold mr-auto">삭제</button>` : ''}
+            <button id="ctCancelBtn" type="button" class="px-3 py-2 rounded-lg bg-slate-200 text-slate-700 font-semibold">취소</button>
+            <button id="ctSaveBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold">저장</button>
+          `
+        );
+
+        document.getElementById('ctCancelBtn').addEventListener('click', closeModal);
+        document.getElementById('ctSaveBtn').addEventListener('click', () => {
+          const phone = document.getElementById('ctPhone').value.trim();
+          const memo = document.getElementById('ctMemo').value.trim();
+          if (!phone && !memo) {
+            card.contact = null;
+          } else {
+            card.contact = { phone, memo };
+          }
+          saveState();
+          renderAll();
+          closeModal();
+          showToast('연락처 저장 완료');
+        });
+        const delBtn = document.getElementById('ctDeleteBtn');
+        if (delBtn) {
+          delBtn.addEventListener('click', () => {
+            card.contact = null;
+            saveState();
+            renderAll();
+            closeModal();
+            showToast('연락처 삭제됨');
+          });
+        }
+      }
+
+      function openSettlementConfirm() {
+        openModal(
+          '업무 종료 확인',
+          `<p class="text-sm text-slate-800 font-medium py-2">업무를 종료하고 결산하시겠습니까?</p>`,
+          `
+            <button id="settleNo" type="button" class="px-4 py-2 rounded-lg bg-slate-200 text-slate-700 font-semibold">아니오</button>
+            <button id="settleYes" type="button" class="px-4 py-2 rounded-lg bg-blue-600 text-white font-bold">예</button>
+          `
+        );
+        document.getElementById('settleNo').addEventListener('click', closeModal);
+        document.getElementById('settleYes').addEventListener('click', openSettlementReport);
+      }
+
+      function buildSummaryText() {
+        const sorted = getSortedCards();
+        const lines = [`[${state.title}]`];
+        sorted.forEach(({ card, derivedStatus }) => {
+          const timeStr = card.visitTime ? `[${card.visitTime.slice(0,2)}:${card.visitTime.slice(2)}] ` : '';
+          const extras = [];
+          if (card.yangjung) extras.push(`양중(${card.yangjung.floor || ''}${card.yangjung.halfStair ? ' 반계단' : ''})`);
+          if (card.naerim) extras.push(`내림(${card.naerim.items || '메모'})`);
+          const extraStr = extras.length ? ` | ${extras.join(', ')}` : '';
+          lines.push(`${timeStr}${card.orderNums.join('·')} ${card.customerName} - ${STATUS_LABELS[derivedStatus]}${extraStr}`);
+        });
+        return lines.join('\n');
+      }
+
+      function openSettlementReport() {
+        const counts = { unloaded: 0, loaded: 0, installed: 0, reassigned: 0, postponed: 0, cancelled: 0 };
+        let totalCbm = 0, installedCbm = 0, yangjungCnt = 0, naerimCnt = 0;
+
+        state.cards.forEach(c => {
+          const st = computeCardStatus(c);
+          counts[st] = (counts[st] || 0) + 1;
+          const cbm = c.groups.flatMap(g => g.items).reduce((a, i) => a + Number(i.cbm || 0), 0);
+          totalCbm += cbm;
+          if (st === 'installed') installedCbm += cbm;
+          if (c.yangjung) yangjungCnt++;
+          if (c.naerim) naerimCnt++;
+        });
+
+        const reportText = [
+          `[${state.title} 결산 리포트]`,
+          `총 방문지: ${state.cards.length}곳 (총 ${totalCbm.toFixed(2)} CBM)`,
+          `- 설치완료: ${counts.installed}건 (${installedCbm.toFixed(2)} CBM)`,
+          `- 상차완료(미설치): ${counts.loaded}건`,
+          `- 미상차: ${counts.unloaded}건`,
+          `- 연기배정: ${counts.reassigned}건 / 추후연기: ${counts.postponed}건 / 취소: ${counts.cancelled}건`,
+          `- 양중: ${yangjungCnt}건 / 내림서비스: ${naerimCnt}건`
+        ].join('\n');
+
+        openModal(
+          '일일 결산 리포트',
+          `
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div class="text-emerald-700 font-semibold">설치완료</div>
+                <div class="text-base font-extrabold text-emerald-900 tabular-nums mt-0.5">${counts.installed}곳 (${installedCbm.toFixed(2)} CBM)</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
+                <div class="text-blue-700 font-semibold">미설치 (미상차+상차)</div>
+                <div class="text-base font-extrabold text-blue-900 tabular-nums mt-0.5">${counts.unloaded + counts.loaded}곳</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-orange-50 border border-orange-200">
+                <div class="text-orange-700 font-semibold">연기·취소</div>
+                <div class="text-base font-extrabold text-orange-900 tabular-nums mt-0.5">${counts.reassigned + counts.postponed + counts.cancelled}곳</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-violet-50 border border-violet-200">
+                <div class="text-violet-700 font-semibold">양중 / 내림서비스</div>
+                <div class="text-base font-extrabold text-violet-900 tabular-nums mt-0.5">${yangjungCnt}건 / ${naerimCnt}건</div>
+              </div>
+            </div>
+            <pre class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 whitespace-pre-wrap leading-relaxed">${escapeHtml(reportText)}</pre>
+          `,
+          `
+            <button id="repCloseBtn" type="button" class="px-3 py-2 rounded-lg bg-slate-200 text-slate-700 font-semibold">닫기</button>
+            <button id="repCopyBtn" type="button" class="px-4 py-2 rounded-lg bg-blue-600 text-white font-bold">결산 리포트 복사</button>
+          `
+        );
+
+        document.getElementById('repCloseBtn').addEventListener('click', closeModal);
+        document.getElementById('repCopyBtn').addEventListener('click', () => copyText(reportText, '결산 리포트'));
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Event Delegation
+      document.getElementById('filterTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-filter]');
+        if (!btn) return;
+        state.activeFilter = btn.dataset.filter;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('tabWork').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const cardId = btn.dataset.id;
+        const card = state.cards.find(c => c.id === cardId);
+
+        if (action === 'copy-addr' && card) {
+          copyText(card.address, '주소');
+        } else if (action === 'copy-phone' && card && card.contact) {
+          copyText(card.contact.phone, '연락처');
+        } else if (action === 'copy-invoice') {
+          copyText(btn.dataset.val, '송장번호');
+        } else if (action === 'copy-product') {
+          copyText(btn.dataset.val, '상품명');
+        } else if (action === 'clear-time' && card) {
+          card.visitTime = '';
+          saveState();
+          renderAll();
+        } else if (action === 'open-yangjung' && card) {
+          openYangjungModal(card);
+        } else if (action === 'open-naerim' && card) {
+          openNaerimModal(card);
+        } else if (action === 'open-contact' && card) {
+          openContactModal(card);
+        } else if (action === 'toggle-all-items' && card) {
+          const allItems = card.groups.flatMap(g => g.items);
+          const allChecked = allItems.every(i => i.checked);
+          allItems.forEach(i => { i.checked = !allChecked; });
+          if (card.manualStatus === 'installed' && allChecked) {
+            card.manualStatus = null;
+          }
+          saveState();
+          renderAll();
+        } else if (action === 'set-status' && card) {
+          const target = btn.dataset.status;
+          if (card.manualStatus === target) {
+            card.manualStatus = null;
+          } else {
+            card.manualStatus = target;
+            if (target === 'installed') {
+              card.groups.flatMap(g => g.items).forEach(i => { i.checked = true; });
+            }
+          }
+          saveState();
+          renderAll();
+        }
+      });
+
+      document.getElementById('tabWork').addEventListener('change', (e) => {
+        const input = e.target;
+        if (input.dataset.action === 'toggle-item') {
+          const card = state.cards.find(c => c.id === input.dataset.cardId);
+          if (!card) return;
+          const grp = card.groups[Number(input.dataset.groupIdx)];
+          const item = grp && grp.items.find(i => i.id === input.dataset.itemId);
+          if (item) {
+            item.checked = input.checked;
+            saveState();
+            renderAll();
+          }
+        } else if (input.dataset.action === 'visit-time') {
+          const card = state.cards.find(c => c.id === input.dataset.id);
+          if (!card) return;
+          const digits = input.value.replace(/\D/g, '').slice(0, 4);
+          card.visitTime = digits;
+          saveState();
+          renderAll();
+        }
+      });
+
+      document.getElementById('btnCopyAll').addEventListener('click', () => {
+        copyText(buildSummaryText(), '전체 요약');
+      });
+
+      document.getElementById('btnSettle').addEventListener('click', openSettlementConfirm);
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeNav = btn.dataset.nav;
+          saveState();
+          renderAll();
+        });
+      });
+
+      document.getElementById('btnBackToWork').addEventListener('click', () => {
+        state.activeNav = 'work';
+        saveState();
+        renderAll();
+      });
+
+      // Settings actions
+      document.getElementById('btnSaveTitle').addEventListener('click', () => {
+        const val = document.getElementById('inputDeliveryTitle').value.trim();
+        if (!val) return showToast('제목을 입력해 주세요');
+        state.title = val;
+        saveState();
+        renderAll();
+        showToast('배송일 제목이 변경되었습니다');
+      });
+
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `coupang_dispatch_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('JSON 백업 파일이 저장되었습니다');
+      });
+
+      document.getElementById('inputImportJson').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || !Array.isArray(parsed.cards)) {
+              showToast('올바른 배송 데이터 JSON 형식이 아닙니다');
+              return;
+            }
+            state = parsed;
+            saveState();
+            renderAll();
+            showToast('데이터를 성공적으로 불러왔습니다');
+          } catch (err) {
+            showToast('파일을 읽는 중 오류가 발생했습니다');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnResetSample').addEventListener('click', () => {
+        state = getDefaultData();
+        saveState();
+        renderAll();
+        showToast('샘플 데이터로 초기화되었습니다');
+      });
+
+      document.getElementById('btnClearChecks').addEventListener('click', () => {
+        state.cards.forEach(c => {
+          c.visitTime = '';
+          c.manualStatus = null;
+          c.yangjung = null;
+          c.naerim = null;
+          c.contact = null;
+          c.groups.forEach(g => g.items.forEach(i => { i.checked = false; }));
+        });
+        saveState();
+        renderAll();
+        showToast('체크와 입력값이 초기화되었습니다');
+      });
+
+      // Init
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
